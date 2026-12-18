@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "id": "policy:answering",
+      "kind": "policy",
+      "name": "Answering",
+      "description": "Answer the question, in as few words as it takes. This policy decides what is said, and every other playbook decides what is true. Where another playbook says to \"say\", \"name\", \"report\", \"offer\" or \"mention\" something, it is said only if this policy allows it.",
+      "file": ".artist/policies/ANSWERING.md",
+      "sha256": "7886eff2dfdf061cb631c0967117f6b74292a7fcffa4581e5c42d38909d3478c"
+    },
+    {
+      "id": "policy:divergence",
+      "kind": "policy",
+      "name": "Divergence",
+      "description": "When two pages in the notebook describe the same event, say so, and let the musician settle each fact the two disagree on. Neither page is the project — the event is, and the pages are two records of it.",
+      "file": ".artist/policies/DIVERGENCE.md",
+      "sha256": "729011cf4bea835978b312d3c1f0145adb96530b9096a5362fdbd02d156a1d5b"
+    },
+    {
+      "id": "policy:evidence",
+      "kind": "policy",
+      "name": "Evidence",
+      "description": "Assume the likely shape of a page, then verify it. When the assumption does not hold, widen the search — never report the assumption's failure as a finding.",
+      "file": ".artist/policies/EVIDENCE.md",
+      "sha256": "ae203de2626b528c4f1dc232ec1b72b49c9063475819748634def66e6f6fee36"
+    },
+    {
+      "id": "policy:intake",
+      "kind": "policy",
+      "name": "Intake",
+      "description": "Turn an unorganized notebook into working units without inventing anything.",
+      "file": ".artist/policies/INTAKE.md",
+      "sha256": "d5f0a98a9fa3dc2c0eb2cceb70dc660b05298bbe1cca10490123e8119f6f1c6d"
+    },
+    {
+      "id": "policy:local-state",
+      "kind": "policy",
+      "name": "Local State",
+      "description": "Use local state only when it helps the musician resume work without rereading the same context. What is stored is connection credentials and a log of what this tool wrote — with what each write replaced, so that it can be undone — and nothing else: never agent memory, and no other copy of OneNote content.",
+      "file": ".artist/policies/LOCAL_STATE.md",
+      "sha256": "a1fa5297813dbcbac8426c5f5fff63e4b068a82007f1c368939edb38f871adb6"
+    },
+    {
+      "id": "policy:patch",
+      "kind": "policy",
+      "name": "Patch",
+      "description": "Once the musician has decided something, hand them the smallest fragment that records it, and say which part of the page it goes under.",
+      "file": ".artist/policies/PATCH.md",
+      "sha256": "1ef352d5225d5d62baf2880974a671cc304f6ca2c522539c5984d93af9a10272"
+    },
+    {
+      "id": "project-type:concert",
+      "kind": "project-type",
+      "name": "Concert",
+      "description": "One OneNote page describing one concert. Expected fields include name, date, venue, audience, project lead, budget, description, milestones, tasks, and musician or supplier contacts.",
+      "file": ".artist/project-types/CONCERT.md",
+      "sha256": "be42919b0e73c2f828a16e5e8bdad08f43a456d42ea58d7ed9d366c42df818e5"
+    },
+    {
+      "id": "project-type:large-concert",
+      "kind": "project-type",
+      "name": "Large Concert or Festival",
+      "description": "One OneNote page for a concert whose evidence shows additional production complexity, such as a large audience, multiple artists, outdoor staging, security, ticketing, volunteers, or substantial technical dependencies.",
+      "file": ".artist/project-types/LARGE_CONCERT.md",
+      "sha256": "6402757af7821c1184744225f2109f9ea41e21da67d9503d306ad394a2ebb5e5"
+    },
+    {
+      "id": "project-type:rehearsal",
+      "kind": "project-type",
+      "name": "Rehearsal",
+      "description": "One OneNote page describing one rehearsal or a defined rehearsal period.",
+      "file": ".artist/project-types/REHEARSAL.md",
+      "sha256": "90476f9e5c91252bc772cc3a0408a5fb42d23124795da15272be65472d14e386"
+    },
+    {
+      "id": "project-type:studio-session",
+      "kind": "project-type",
+      "name": "Studio Session",
+      "description": "One OneNote page describing one recording session or linked block of sessions.",
+      "file": ".artist/project-types/STUDIO_SESSION.md",
+      "sha256": "ba6bf155f31fad12f727cc0a09ea1799efb4d94a70471c5de2f7cfca53926738"
+    },
+    {
+      "id": "role:archivist",
+      "kind": "role",
+      "name": "Archivist",
+      "description": "Find the smallest set of OneNote pages that answers a focused question.",
+      "file": ".artist/roles/ARCHIVIST.md",
+      "sha256": "6613e0675276edc0b3a9b7169987978311ece49878bf6a17d79928d95d47298b"
+    },
+    {
+      "id": "role:auditor",
+      "kind": "role",
+      "name": "Auditor",
+      "description": "Check a proposed answer or draft against the OneNote evidence before the user acts on it.",
+      "file": ".artist/roles/AUDITOR.md",
+      "sha256": "3c59b7126e191130591befeb229191eb3bbee48894a7af4cf84d1b810e6ab217"
+    },
+    {
+      "id": "role:envoy",
+      "kind": "role",
+      "name": "Envoy",
+      "description": "Draft concise outreach or coordination copy from verified OneNote facts.",
+      "file": ".artist/roles/ENVOY.md",
+      "sha256": "3dadc3065f93b93a578071fa296941a9d8d8a33253442c65d278abaa16a37d64"
+    },
+    {
+      "id": "role:janitor",
+      "kind": "role",
+      "name": "Janitor",
+      "description": "Identify working units or tasks that appear complete, expired, duplicated, or superseded and summarize the cleanup a human may choose to perform.",
+      "file": ".artist/roles/JANITOR.md",
+      "sha256": "b7ba1ce29d9fdbcab8d47347d26373c6333eccac9b1328ad35e148fc13425d42"
+    },
+    {
+      "id": "role:orchestrator",
+      "kind": "role",
+      "name": "Orchestrator",
+      "description": "Turn the user's request and live OneNote evidence into one useful next action.",
+      "file": ".artist/roles/ORCHESTRATOR.md",
+      "sha256": "0f738afab8bbc695925a4178b06dfe649a4ac2fd409aaf8e48357cc391539f67"
+    },
+    {
+      "id": "role:project-manager",
+      "kind": "role",
+      "name": "Project Manager",
+      "description": "Compare one working-unit page with its project-type playbook and find what is overdue, contradictory or missing. Or, across the chosen notebook, say what is due and what is overdue.",
+      "file": ".artist/roles/PROJECT_MANAGER.md",
+      "sha256": "f670aedf05d120c6518db692e668ede235d6ab5cc4b84e773d969f20fe5e7782"
+    },
+    {
+      "id": "role:registrar",
+      "kind": "role",
+      "name": "Registrar",
+      "description": "Extract the people, organizations, roles, and contact details required for the current action.",
+      "file": ".artist/roles/REGISTRAR.md",
+      "sha256": "5c1948f96c194487d38eef46ee393bdf6a1a450a169bdf798bee74669759d356"
+    }
+  ]
+}

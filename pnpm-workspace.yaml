@@ -1,0 +1,6 @@
+packages:
+  - "apps/*"
+allowBuilds:
+  unrs-resolver: true
+minimumReleaseAgeExclude:
+  - unpdf@1.8.1

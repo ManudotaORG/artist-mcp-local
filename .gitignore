@@ -1,0 +1,63 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+node_modules/
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+coverage/
+
+# next.js
+.next/
+out/
+
+# production
+build/
+
+# turbo
+.turbo
+
+# supabase CLI scratch state
+supabase/.temp
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files — commit .env.example only
+.env*
+!.env.example
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# Built by `pnpm build` and by prepublishOnly, so the tarball always carries a
+# fresh copy. Tracking it meant the committed version drifted from src/ — after
+# release-please bumped the version line and nothing rebuilt — and every local
+# build showed up as a diff.
+apps/mcp/dist/
+
+# graphify derived output (regenerate with /graphify .)
+graphify-out/
+
+# disposable, agent-owned working memory installed by the artist workflow pack
+.artist/local/
+
+# local-only test fixtures (messy OneNote test notebook source)
+test-fixtures/
