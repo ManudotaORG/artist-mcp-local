@@ -36,6 +36,8 @@ try {
   // server reads back; `--editable` is the install-time flag a person types.
   const agentsDir = takeOption('--agents');
   const editableDir = takeOption('--editable');
+  // Google only: the JSON Cloud Console downloads for a Desktop client.
+  const clientFile = takeOption('--client');
   // Parsed inside the error handler, so an unknown capability is a one-line
   // error. A command name after `--allow-writes` is handed back, leaving the
   // flag empty, which is refused with the right message.
@@ -71,7 +73,7 @@ try {
       await runInit({ local: argv[1] === '--local', editableDir, grants });
       break;
     case 'connect':
-      await runConnect(argv[1]);
+      await runConnect(argv[1], clientFile || undefined);
       break;
     case 'disconnect':
       await runDisconnect(argv[1]);
@@ -118,6 +120,8 @@ try {
           '                       Reconnect Google afterwards to grant the scope\n' +
           '  artist-mcp connect [microsoft|google]\n' +
           '                       sign in to a provider in your browser\n' +
+          '  artist-mcp connect google --client <file>\n' +
+          '                       with your own Google client\'s downloaded JSON\n' +
           '  artist-mcp disconnect [microsoft|google]\n' +
           '                       remove a connection from this machine\n' +
           '  artist-mcp reconnect  sign in again to whatever has lapsed, and\n' +

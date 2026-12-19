@@ -1,5 +1,8 @@
 # artist-mcp
 
+> **Status: frozen.** Version 5 is the last planned release. Issues are read,
+> but no new features are planned.
+
 `artist-mcp` connects a Microsoft account to Claude Desktop or Codex so either
 client can list and read the user's OneNote pages through MCP.
 
@@ -34,54 +37,19 @@ Without the flag the tools are not there at all — a capability you did not gra
 registers nothing for a client to call. No page is ever deleted, and nothing is
 synced.
 
-The project has three parts:
-
-- `apps/web` — sign-in, the install instructions, an open endpoint serving
-  Google's Desktop client secret, and the hosted MCP: a remote server, an OAuth
-  authorization server for clients that can only speak OAuth, and the pages
-  where a hosted user connects their own accounts.
-- `apps/mcp` — the npm-published stdio MCP server. It signs in to Microsoft and
-  Google on the user's own machine and keeps the tokens there.
-- `supabase` — sign-in, and encrypted credential storage for hosted accounts.
+This repository is the npm package `@manudota/artist-mcp` (`apps/mcp`). It runs
+on your own machine as a stdio MCP server. There is no hosted service and no
+web app.
 
 ## Where your credentials live
 
-That depends on which of the two you use, and the difference is the whole
-point — so it is stated plainly rather than averaged into one reassuring
-sentence.
+On your own machine, and nowhere else. You sign in to Microsoft and Google in
+your browser, and the refresh token stays on the computer you signed in on. No
+server stores it, so no maintainer can reach your notes or mail.
 
-**The published package — on your own machine, and nowhere else.** You sign in
-to Microsoft and Google in your browser, and the refresh token stays on the
-computer you signed in on. No server here stores it, so no maintainer can reach
-your notes or mail. That is a property of the architecture, not a policy we ask
-you to trust, and it is what most people should use.
-
-**The hosted server — on our infrastructure, for people who were told so.**
-Some clients cannot run a program on your machine; ChatGPT's connectors fetch
-from OpenAI's servers, so `localhost` is unreachable. Acting for you while your
-machine is off means holding your credentials, and no protocol removes that.
-Hosted users see this sentence before they consent:
-
-> Your tokens are stored on our infrastructure so this works while your machine
-> is off. A maintainer can technically read what they reach.
-
-Refresh tokens are encrypted at rest with a key the database never holds, and
-the functions that decrypt them are reachable only by the service role. That
-narrows who can read them; it does not reduce it to nobody, and claiming
-otherwise would be the thing this section exists to avoid.
-
-Hosted access is arranged directly with named people. Signup is closed, so
-nobody can put themselves in that arrangement, and an installed copy of the
-package has no endpoint override — it cannot be pointed at a hosted server even
-by misconfiguration. The two custody models cannot be confused for one another
-by accident.
-
-The history: an earlier hosted design held every user's refresh token, and
-[#22](https://github.com/ManudotaORG/artist-mcp/issues/22) removed it — stored
-tokens deleted, credentials pulled from every deployment. What returned in
-[#55](https://github.com/ManudotaORG/artist-mcp/issues/55) is not that design
-restored to everyone. It is a separate offering, opt-in, disclosed, and closed
-by default.
+Google is reached through **your own Google client**, which you create once in
+about five minutes ([docs/google-client.md](docs/google-client.md)). The package
+ships no Google credentials. Microsoft needs nothing of the kind.
 
 The honest remaining limit: the token is a file readable by your own user
 account (`~/.artist-mcp/tokens.json`, mode `0600`), not an entry in the OS
@@ -90,34 +58,19 @@ must install without a compiler. Anything already running as you can therefore
 use it. Reading your notes takes code on your specific machine, rather than a
 query anyone could run from anywhere, against every user, in silence.
 
-Gmail and Calendar are narrower in practice for now: `gmail.readonly` is a
-restricted scope, so until Google's verification review completes, only accounts
-on the OAuth test-user list can consent at all.
+## Links
 
-## Live environments
-
-| Environment | Website | MCP source |
-| --- | --- | --- |
-| Local | <http://localhost:3000> | Checked-out build under `apps/mcp/dist` |
-| Staging | none — npm channel only | `@manudota/artist-mcp@staging` |
-| Production | <https://artist-mcp.vercel.app> | `@manudota/artist-mcp` (`latest`) |
-
-The hosted staging environment was retired in September 2026; the `@staging`
-npm channel remains, for trying a build before it ships.
-
-- Repository: <https://github.com/ManudotaORG/artist-mcp-local>
 - npm package: <https://www.npmjs.com/package/@manudota/artist-mcp>
 - Releases and patch notes: <https://github.com/ManudotaORG/artist-mcp-local/releases>
 
 ## Documentation
 
 - [Install for Claude Desktop or Codex](docs/installation.md)
+- [Make your own Google client](docs/google-client.md)
 - [Run and develop the project locally](docs/development.md)
-- [Operate the live services and rotate credentials](docs/operations.md)
 - [Scope, what shipped, and the known gaps](docs/scope.md)
 - [Ship a change: branches, channels, publishing](docs/releases.md)
 - [The agent pack and how to edit it](docs/agent-pack.md)
-- [How it was built — archived checklists and records](docs/history.md)
 - [Security policy](SECURITY.md)
 - [Contributing](CONTRIBUTING.md)
 
@@ -126,8 +79,11 @@ npm channel remains, for trying a build before it ships.
 ```bash
 npx @manudota/artist-mcp init          # register the server
 npx @manudota/artist-mcp connect       # sign in to Microsoft in your browser
-npx @manudota/artist-mcp connect google   # optional: Gmail and Calendar
+npx @manudota/artist-mcp connect google --client <file>   # optional, see below
 ```
+
+Gmail and Calendar need your own Google client first:
+[docs/google-client.md](docs/google-client.md).
 
 For Codex, replace the first line with
 `codex mcp add artist-notes -- npx -y @manudota/artist-mcp`. Restart the client,
@@ -147,29 +103,13 @@ summary above is deliberately not a second copy of it.
 
 ## Local development
 
-Requirements: Node 24 or newer (`engines.node`; `.nvmrc` pins the 26 this is
-developed and built with) and pnpm 11. The web app additionally needs the Supabase
-CLI with Docker, for a local Supabase, and a Microsoft Entra app registration;
-the MCP package needs neither.
+Requirements: Node 24 or newer (`.nvmrc` pins the version it is built with) and
+pnpm 11. See [development.md](docs/development.md).
 
 ```bash
 pnpm install
-cp apps/web/.env.example apps/web/.env.local
-supabase start    # web app only; fill .env.local from `supabase status`
-pnpm dev
-```
-
-Open [http://localhost:3000](http://localhost:3000). The environment file must
-be completed before the authenticated flow can run, and must never carry
-production's Supabase values — see [development.md](docs/development.md). Never
-commit `.env.local`.
-
-## Commands
-
-```bash
-pnpm dev      # run the web app
-pnpm build    # production build for every workspace
-pnpm lint     # lint every workspace that defines a lint task
+pnpm build
+pnpm test
 ```
 
 ## License

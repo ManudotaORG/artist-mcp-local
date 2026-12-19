@@ -8,27 +8,11 @@ What ships in `apps/mcp/agent-pack`, how changes reach users, and lessons from e
 npx @manudota/artist-mcp agents install
 ```
 
-Adds a root `AGENTS.md` plus, under `.artist/`, seven roles (Orchestrator, Archivist, Registrar, Project Manager, Envoy, Auditor, Janitor), four project types (Concert, Large Concert, Studio Session, Rehearsal) and six policies (Intake, Answering, Evidence, Divergence, Patch, Local State). Idempotent; a differing root `AGENTS.md` is kept (the command says how to reference `.artist/`), and differing workflow files stop the install before any write. All policies but Local State, plus the custom pack's `policy:tasks`, load in full at session start: that list is `ALWAYS` in `apps/mcp/src/server.ts`, so a new policy loads in full only once added there.
+Adds a root `AGENTS.md` plus, under `.artist/`, seven roles (Orchestrator, Archivist, Registrar, Project Manager, Envoy, Auditor, Janitor), four project types (Concert, Large Concert, Studio Session, Rehearsal) and six policies (Intake, Answering, Evidence, Divergence, Patch, Local State). Idempotent; a differing root `AGENTS.md` is kept (the command says how to reference `.artist/`), and differing workflow files stop the install before any write. All policies but Local State load in full at session start: that list is `ALWAYS` in `apps/mcp/src/server.ts`, so a new policy loads in full only once added there.
 
 One OneNote page is one working unit. The pack reads it and produces a recommendation, plan, draft, audit or cleanup summary in chat, using only the write capabilities granted (ungranted ones register no tool). It never sends outreach, never persists project state, and nothing deletes a page.
 
 Agents may keep small, disposable context in gitignored `.artist/local/`, in the smallest useful format, but no secrets, source copies, or claims, queues, locks, reviews or other coordination. The backend never stores it.
-
-## What hosted runs
-
-`apps/web/src/app/api/mcp/route.ts` sets `ARTIST_MCP_AGENTS_DIR` to `vendor/artist-pack`, layering the custom pack over the bundle the same way a musician's directory does: shadow by id, everything else (including playbooks a later release adds) from the bundle. Today: 23 entries, all 17 bundled ids shadowed plus four project types (BCW, Gastdirigat, Festivalleitung, GPT), `policy:tasks` and `role:digest`.
-
-The pack's repo, `ManudotaORG/artist-mcp-custom-pack`, is **private**, so it is vendored rather than a submodule (Vercel would need credentials, and a failed clone fails the build). This repo is public, so the copy is readable by anyone: accepted 2026-11-30; fetching at build time is the way out. `scripts/sync-artist-pack.mjs` copies the Markdown and records the source commit in `vendor/artist-pack/SOURCE.json`:
-
-```bash
-node scripts/sync-artist-pack.mjs ~/artist-mcp
-```
-
-It refuses a dirty clone (so the commit describes the copy) and copies `.md` only (the pack directory collects `.bak-*` files). **A pack edit reaches hosted only once synced, committed and deployed**; a redeploy alone brings env vars, not files.
-
-Two differences from the local case:
-- Pack resolution is process-wide: `vendor/artist-pack` is what **every** hosted caller gets, unlike tokens and grants, which are per request.
-- It never falls back. A broken directory throws instead of serving the bundle, so a packaging slip is an outage. Hence `scripts/vendored-pack.test.mjs` asserts the runtime's layout rules and that the route and `next.config.ts` name the same directory (an untraced path works locally and throws in production).
 
 ## Changing it
 

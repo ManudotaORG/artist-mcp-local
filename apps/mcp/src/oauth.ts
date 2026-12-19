@@ -5,12 +5,13 @@
  *
  * Whatever refresh token comes back is stored before anything else, which
  * handles a provider that may rotate and one (Google) that reuses without
- * branching on either. Google's Desktop client needs a client secret, which is
- * not secret: PKCE binds the code.
+ * branching on either. Google's client is each person's own Desktop client
+ * (docs/google-client.md); its secret is not secret: PKCE binds the code.
  */
 
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { platform } from 'node:os';
 import { type WriteCapability } from './grants.js';
@@ -21,7 +22,6 @@ import {
   type ProviderName,
   readProvider,
   saveProvider,
-  updateClientSecret,
   updateRefreshToken,
 } from './tokens.js';
 
@@ -39,8 +39,8 @@ export type ProviderConfig = {
   readonly scope: string;
   readonly clientId: string;
   /**
-   * Google alone needs a client secret; it is fetched at connect time and
-   * cached with the tokens, not compiled in.
+   * Google alone needs a client secret. Google's client is the person's own
+   * (`resolveGoogleClient`), so its id here is only a placeholder.
    */
   readonly needsClientSecret: boolean;
   readonly extraAuthParams: Readonly<Record<string, string>>;
@@ -49,79 +49,67 @@ export type ProviderConfig = {
 /** Overridable so a development build can use a separate app registration. */
 const env = (name: string, fallback: string): string => process.env[name] ?? fallback;
 
-const SITE = 'https://artist-mcp.vercel.app';
+/** Google's own client JSON, as Cloud Console downloads it for a Desktop app. */
+type ClientFile = { installed?: { client_id?: unknown; client_secret?: unknown } };
 
-/**
- * Where Google's client secret comes from: served openly by the production web
- * app rather than shipped in the public tarball, so it can be rotated without a
- * release.
- */
-const configEndpoint = (): string => {
-  const site = process.env.ARTIST_MCP_SITE ?? SITE;
-  return `${site}/api/client-config`;
-};
+export type GoogleClient = { clientId: string; clientSecret: string };
 
-type GoogleClientConfig = {
-  secret: string;
-  /** Days a refresh token lives, when the deployment states a limit. */
-  refreshTokenDays?: number;
-};
+/** Where a person learns to make their own Google client. */
+export const GOOGLE_CLIENT_GUIDE =
+  'https://github.com/ManudotaORG/artist-mcp-local/blob/main/docs/google-client.md';
 
-/**
- * Fetched once and cached beside the tokens: Google demands the secret on every
- * refresh. The token lifetime rides on the same request.
- */
-const fetchGoogleClientConfig = async (): Promise<GoogleClientConfig> => {
-  let res: Response;
+/** Read a downloaded Desktop client file, refusing anything else by name. */
+export const readGoogleClientFile = async (path: string): Promise<GoogleClient> => {
+  let parsed: ClientFile;
   try {
-    res = await fetch(configEndpoint());
+    parsed = JSON.parse(await readFile(path, 'utf8')) as ClientFile;
   } catch (cause) {
-    throw new GraphError(`Could not reach ${configEndpoint()} to set up Google: ${cause}`, false);
+    throw new Error(`Could not read the Google client file ${path}: ${cause}`);
   }
-
-  const body = (await res.json().catch(() => ({}))) as {
-    google_client_secret?: string;
-    google_refresh_token_days?: unknown;
-    error?: string;
-  };
-
-  if (!res.ok || typeof body.google_client_secret !== 'string') {
-    throw new GraphError(
-      `Could not get the Google client configuration: ${body.error ?? `HTTP ${res.status}`}`,
-      false,
+  const id = parsed.installed?.client_id;
+  const secret = parsed.installed?.client_secret;
+  if (typeof id !== 'string' || typeof secret !== 'string') {
+    throw new Error(
+      `${path} is not a Desktop app client. Create one of type "Desktop app" and ` +
+        `download its JSON: ${GOOGLE_CLIENT_GUIDE}`,
     );
   }
-
-  const days = body.google_refresh_token_days;
-  return {
-    secret: body.google_client_secret,
-    // A value that is not a usable number means no limit stated, never zero
-    // days.
-    refreshTokenDays: typeof days === 'number' && Number.isFinite(days) && days > 0 ? days : undefined,
-  };
+  return { clientId: id, clientSecret: secret };
 };
 
-const fetchGoogleClientSecret = async (): Promise<string> =>
-  (await fetchGoogleClientConfig()).secret;
+/**
+ * Every install brings its own Google client: from a downloaded file, from the
+ * environment, or the one stored at the last connect. None of these is
+ * shipped in the package.
+ */
+export const resolveGoogleClient = async (
+  clientFile?: string,
+  stored?: { clientId?: string; clientSecret?: string },
+): Promise<GoogleClient> => {
+  if (clientFile) return readGoogleClientFile(clientFile);
+  const id = process.env.ARTIST_MCP_GOOGLE_CLIENT_ID;
+  const secret = process.env.ARTIST_MCP_GOOGLE_CLIENT_SECRET;
+  if (id && secret) return { clientId: id, clientSecret: secret };
+  if (stored?.clientId && stored.clientSecret) {
+    return { clientId: stored.clientId, clientSecret: stored.clientSecret };
+  }
+  throw new GraphError(
+    'Google needs your own client. Create one and connect with ' +
+      '`artist-mcp connect google --client <downloaded JSON>`: ' +
+      GOOGLE_CLIENT_GUIDE,
+    true,
+  );
+};
 
 /**
- * When a connection made now will lapse, if the deployment states a limit.
- * Best-effort: a failure records no expiry rather than refusing consent.
+ * When a connection made now will lapse. Only the person knows whether their
+ * client is still in Testing, where Google stops refresh tokens after seven
+ * days, so they say it with ARTIST_MCP_GOOGLE_REFRESH_TOKEN_DAYS.
  */
-const statedExpiry = async (
-  provider: ProviderName,
-  known?: GoogleClientConfig,
-): Promise<string | undefined> => {
+const statedExpiry = (provider: ProviderName): string | undefined => {
   if (provider !== 'google') return undefined;
-
-  let days: number | undefined;
-  try {
-    days = (known ?? (await fetchGoogleClientConfig())).refreshTokenDays;
-  } catch {
-    return undefined;
-  }
-
-  if (days === undefined) return undefined;
+  const days = Number(process.env.ARTIST_MCP_GOOGLE_REFRESH_TOKEN_DAYS);
+  if (!Number.isFinite(days) || days <= 0) return undefined;
   return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
 };
 
@@ -200,10 +188,7 @@ export const PROVIDERS: Readonly<Record<ProviderName, ProviderConfig>> = {
       'https://www.googleapis.com/auth/calendar.events.readonly',
       'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
     ].join(' '),
-    clientId: env(
-      'ARTIST_MCP_GOOGLE_CLIENT_ID',
-      '993381632576-33o752gthtkehtcbhoe2djssi1kepm03.apps.googleusercontent.com',
-    ),
+    clientId: '',
     needsClientSecret: true,
     // Google's equivalent of offline_access. Without access_type=offline it
     // returns an access token and no refresh token; prompt=consent forces the
@@ -364,21 +349,17 @@ export const postToken = async (
 export const connect = async (
   provider: ProviderName,
   grants: readonly WriteCapability[] = [],
+  clientFile?: string,
 ): Promise<string | undefined> => {
-  const config = PROVIDERS[provider];
   const scope = scopesFor(provider, grants);
 
-  // Before the browser opens, so a configuration problem is reported in the
-  // terminal.
-  let fetched: GoogleClientConfig | undefined;
-  let clientSecret: string | undefined;
-  if (config.needsClientSecret) {
-    clientSecret = process.env.ARTIST_MCP_GOOGLE_CLIENT_SECRET;
-    if (clientSecret === undefined) {
-      fetched = await fetchGoogleClientConfig();
-      clientSecret = fetched.secret;
-    }
+  // Before the browser opens, so a missing client is reported in the terminal.
+  let google: GoogleClient | undefined;
+  if (provider === 'google') {
+    google = await resolveGoogleClient(clientFile, await readProvider('google'));
   }
+  const config = google ? { ...PROVIDERS[provider], clientId: google.clientId } : PROVIDERS[provider];
+  const clientSecret = google?.clientSecret;
 
   const { verifier, challenge } = pkcePair();
   const state = randomBytes(16).toString('base64url');
@@ -424,15 +405,14 @@ export const connect = async (
     );
   }
 
-  // After the exchange: an abandoned consent leaves no trace.
-  const expiresAt = await statedExpiry(provider, fetched);
+  const expiresAt = statedExpiry(provider);
 
   await saveProvider(provider, {
     refreshToken: tokens.refresh_token,
     scope: tokens.scope ?? scope,
     connectedAt: new Date().toISOString(),
     ...(expiresAt === undefined ? {} : { expiresAt }),
-    ...(clientSecret === undefined ? {} : { clientSecret }),
+    ...(google === undefined ? {} : google),
   });
 
   return expiresAt;
@@ -453,21 +433,28 @@ export const accessTokenFor = async (provider: ProviderName): Promise<string> =>
     );
   }
 
-  // Cached at connect time; fetched and written back here only for a connection
-  // stored before it was cached.
+  // The client this connection was made with; one stored before clients were
+  // the person's own has no id and must be made again.
   let clientSecret: string | undefined;
-  if (config.needsClientSecret) {
-    clientSecret = process.env.ARTIST_MCP_GOOGLE_CLIENT_SECRET ?? stored.clientSecret;
-    if (clientSecret === undefined) {
-      clientSecret = await fetchGoogleClientSecret();
-      await updateClientSecret(provider, clientSecret);
+  let client = config;
+  if (provider === 'google') {
+    if (!stored.clientId || !stored.clientSecret) {
+      throw new GraphError(
+        'This Google connection was made with the old shared client, which this ' +
+          'version no longer uses. Reconnect with your own: ' +
+          `\`artist-mcp connect google --client <downloaded JSON>\` (${GOOGLE_CLIENT_GUIDE}).`,
+        true,
+      );
     }
+    const google = { clientId: stored.clientId, clientSecret: stored.clientSecret };
+    client = { ...config, clientId: google.clientId };
+    clientSecret = google.clientSecret;
   }
 
   let tokens: TokenResponse;
   try {
     tokens = await postToken(
-      config,
+      client,
       {
         grant_type: 'refresh_token',
         refresh_token: stored.refreshToken,

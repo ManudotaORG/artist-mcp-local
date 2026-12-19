@@ -10,7 +10,6 @@ Ships to npm standalone: **never import other workspace packages.** Decision `NN
 - **`onenote-edit`** (0004, 0006): `Notes.ReadWrite.CreatedByApp`; Microsoft refuses pages this app did not create.
 - **No page is ever deleted** (Graph deletes skip the recycle bin). `undo_write` removes only what this tool added and nobody touched since.
 - **`dispatch.ts`'s operation table is security code**: Google has no insert-only Calendar scope, so it and the grant check separate create from delete. Guards: `test/operation-boundary` (fails on any edit, deliberately), `test/grants` (`WRITE_CAPABILITIES`), `test/dispatch-grants` (registration = dispatch), `test/tool-annotations` (every tool in `tool-annotations.ts`).
-- **A new capability needs a migration clearing `write_grants`** (`supabase/CLAUDE.md`).
 
 ## Microsoft and Google
 
@@ -20,7 +19,7 @@ Ships to npm standalone: **never import other workspace packages.** Decision `NN
 - **OneNote drops a to-do tag sent on `<span>`**, so a table written back as read loses its ticks; `append_row`/`update_row` rebuild rows server-side.
 - **`offline_access` is required**; Microsoft may rotate refresh tokens, so always store the new one.
 - **Gmail and Calendar go only through Google's MCP servers** (0022). The one REST call left is the mail attachment download in `gmail-attachment.ts`; `test/google-mcp` fails if any other Google REST address appears. Limits or outages are handled within MCP, never by going back to REST.
-- **Google needs a client secret, Microsoft not.** It is served openly by `/api/client-config`; PKCE makes that safe. Don't ship it in the package or gate the endpoint.
+- **Google is each user's own Desktop client** (`docs/google-client.md`): `connect google --client <json>` stores its id and secret with the tokens, and a refresh uses the stored pair. Never ship a Google id or secret in the package, nor fetch one from a web app (`test/oauth` guards both). Microsoft needs no secret.
 
 ## Pack and install
 
