@@ -828,7 +828,7 @@ const renderChangedSections = (
  */
 const INDEX_ENTRIES = 12;
 
-const serverVersion = '4.1.0'; // x-release-please-version
+const serverVersion = '5.0.0'; // x-release-please-version
 
 const errorResult = (err: unknown) => {
   const message =
