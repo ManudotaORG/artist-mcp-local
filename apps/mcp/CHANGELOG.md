@@ -1,5 +1,16 @@
 # Changelog
 
+## [5.0.0](https://github.com/ManudotaORG/artist-mcp-local/compare/artist-mcp-v4.1.0...artist-mcp-v5.0.0) (2026-12-19)
+
+
+### ⚠ BREAKING CHANGES
+
+* **mcp:** a Google connection made with the old shared client stops working and says so; make your own client (docs/google-client.md) and connect again with --client. Gmail and Calendar now go through Google's MCP servers, so the client must be marked "Use this client for an AI-powered agent".
+
+### Features
+
+* **mcp:** bring your own google client, and docs for the frozen public package ([#1](https://github.com/ManudotaORG/artist-mcp-local/issues/1)) ([14e9296](https://github.com/ManudotaORG/artist-mcp-local/commit/14e9296953570fa2710295631aca685511490a38))
+
 ## [4.1.0](https://github.com/ManudotaORG/artist-mcp/compare/artist-mcp-v4.0.0...artist-mcp-v4.1.0) (2026-11-29)
 
 
