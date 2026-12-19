@@ -63,7 +63,5 @@ After a stable publish, the release job posts the patch notes to Telegram.
 Create a bot with BotFather and add it to the chat (as an admin, for a channel).
 Store `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` as secrets in the GitHub
 `production` environment or the repository, then set the variable
-`TELEGRAM_PATCH_NOTES_ENABLED=true`. Unset, the step is skipped silently. To
-resend a release's notes without publishing, run the **Send production patch
-notes** workflow with its tag. Code:
+`TELEGRAM_PATCH_NOTES_ENABLED=true`. Unset, the step is skipped silently. Code:
 `scripts/format-release-notes.mjs` and `scripts/publish-release-notes.sh`.
