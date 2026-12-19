@@ -20,11 +20,16 @@ messages="$(node scripts/format-release-notes.mjs "$release_title" "$release_bod
 
 while IFS= read -r encoded_message; do
   message="$(jq -r '.' <<<"$encoded_message")"
-  curl --fail-with-body --silent --show-error \
+  # Telegram explains a refusal in the body ("chat not found"), so it is
+  # printed; the token is only in the URL, which curl does not echo.
+  if ! response="$(curl --fail-with-body --silent --show-error \
     --request POST \
     --url "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
     --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
     --data-urlencode "parse_mode=HTML" \
     --data-urlencode "disable_web_page_preview=true" \
-    --data-urlencode "text=${message}" >/dev/null
+    --data-urlencode "text=${message}")"; then
+    echo "Telegram refused the message: ${response}" >&2
+    exit 1
+  fi
 done < <(jq -c '.[]' <<<"$messages")
