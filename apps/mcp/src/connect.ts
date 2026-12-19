@@ -28,14 +28,17 @@ const PURPOSE: Record<ProviderName, string> = {
   google: 'Gmail and Calendar — supporting evidence only',
 };
 
-export const runConnect = async (input?: string): Promise<void> => {
+export const runConnect = async (input?: string, clientFile?: string): Promise<void> => {
   const provider = parseProvider(input);
 
   // Every grant, not Google's: `scopesFor` filters by provider.
   const grants = await installedGrants();
   const relevant = grants.filter((name) => WRITE_SCOPES[name]?.provider === provider);
 
-  const expiresAt = await connect(provider, grants);
+  if (clientFile && provider !== 'google') {
+    throw new Error('--client is for Google only: Microsoft needs no client of your own.');
+  }
+  const expiresAt = await connect(provider, grants, clientFile);
 
   console.log(`\n${PROVIDERS[provider].label} connected — ${PURPOSE[provider]}.`);
   if (relevant.length === 0) {
@@ -68,7 +71,10 @@ export const runConnect = async (input?: string): Promise<void> => {
   if (lapses !== undefined) console.log(`\n${lapses}`);
 
   if (provider === 'microsoft' && (await readProvider('google')) === undefined) {
-    console.log('\nTo add Gmail and Calendar as evidence: artist-mcp connect google');
+    console.log(
+      '\nTo add Gmail and Calendar as evidence, make your own Google client ' +
+        '(docs/google-client.md), then: artist-mcp connect google --client <downloaded JSON>',
+    );
   }
 };
 

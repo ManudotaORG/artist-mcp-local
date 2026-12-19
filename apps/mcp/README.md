@@ -6,6 +6,9 @@ optional Gmail and Google Calendar as supporting evidence.
 One OneNote page is one working unit. Email and calendar entries corroborate or
 fill gaps in that page and are never themselves the thing being worked on.
 
+> **Status: frozen.** Version 5 is the last planned release. Gmail and
+> Calendar now need [your own Google client](https://github.com/ManudotaORG/artist-mcp-local/blob/main/docs/google-client.md).
+
 Reading is the default, and nothing is sent or synced. An install can be
 granted a narrow write capability at install time; a capability you did not
 grant registers no tool, so there is nothing for the model to call. See
@@ -14,20 +17,18 @@ grant registers no tool, so there is nothing for the model to call. See
 ## Where your credentials live
 
 On this machine, and nowhere else. You sign in to Microsoft and Google in your
-own browser, and the refresh token stays here — there is no account to create,
-no key to paste, and no server of ours holding anything that could read your
-notes or mail.
+own browser, and the refresh token stays here. There is no account to create
+and no server holding anything that could read your notes or mail.
+
+Google is reached through your own Google client, made once in about five
+minutes:
+[docs/google-client.md](https://github.com/ManudotaORG/artist-mcp-local/blob/main/docs/google-client.md).
+The package ships no Google credentials.
 
 The limit worth knowing: the token is stored in a file readable by your own user
 account (`~/.artist-mcp/tokens.json`, mode `0600`), not in the OS keychain. That
 needs a native dependency this package will not take, since it must install
-without a compiler. So anything already running as you can use that token —
-reading your notes takes code on your specific machine, rather than a query
-someone could run from anywhere against every user at once.
-
-Gmail is narrower in practice for now: `gmail.readonly` is a restricted scope,
-so until Google's verification review completes, only accounts on the OAuth
-test-user list can consent at all.
+without a compiler. So anything already running as you can use that token.
 
 ## Install
 
@@ -39,8 +40,15 @@ npx @manudota/artist-mcp connect
 ```
 
 `init` registers the server; `connect` opens your browser to sign in to
-Microsoft. Add Gmail and Calendar with `connect google`. Then restart Claude
-Desktop.
+Microsoft. Then restart Claude Desktop.
+
+To add Gmail and Calendar, make your own Google client
+([guide](https://github.com/ManudotaORG/artist-mcp-local/blob/main/docs/google-client.md))
+and connect with the JSON file it downloads:
+
+```bash
+npx @manudota/artist-mcp connect google --client ~/Downloads/client_secret_XXXX.json
+```
 
 ### Codex
 
@@ -53,9 +61,6 @@ Restart Codex after adding the server.
 
 Other commands: `status` shows what this machine is connected to, and
 `disconnect [provider]` removes a connection from it.
-
-For the staging channel, use `@manudota/artist-mcp@staging` in place of the
-package name.
 
 Then ask your client:
 
@@ -97,13 +102,9 @@ This process calls Microsoft Graph, Gmail and Google Calendar directly, using
 tokens it holds itself. Nothing is proxied through a service of ours, so no
 request of yours is visible to anyone but you and the provider.
 
-**Google connections currently expire after seven days.** The Google OAuth app
-is in Google's *Testing* publishing status, which caps the life of a refresh
-token. `artist-mcp status` warns before it lapses; when it does, the next Gmail
-or Calendar call reports that the connection needs reconnecting, and `connect
-google` restores it. Microsoft is unaffected. Lifting it needs Google's app
-verification, tracked in
-[#167](https://github.com/ManudotaORG/artist-mcp/issues/167).
+**Google sign-ins can lapse after seven days** when your Google client's
+consent screen is in *Testing*. The guide explains how to be warned first, or
+how to avoid the limit. Microsoft is unaffected.
 
 ## Writes
 

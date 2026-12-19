@@ -23,9 +23,10 @@ export type StoredTokens = {
    */
   expiresAt?: string;
   /**
-   * Google only, and not a secret despite the name (see oauth.ts). Cached so a
-   * refresh does not depend on our web app.
+   * Google only: the person's own client this connection was made with. The
+   * secret is not a secret despite the name (see oauth.ts).
    */
+  clientId?: string;
   clientSecret?: string;
 };
 
@@ -120,21 +121,6 @@ export const updateRefreshToken = async (
   await writeTokens({
     ...file,
     providers: { ...file.providers, [provider]: { ...existing, refreshToken } },
-  });
-};
-
-/** Cache the client secret against an existing connection. */
-export const updateClientSecret = async (
-  provider: ProviderName,
-  clientSecret: string,
-): Promise<void> => {
-  const file = await loadTokens();
-  const existing = file.providers[provider];
-  if (existing === undefined) return;
-
-  await writeTokens({
-    ...file,
-    providers: { ...file.providers, [provider]: { ...existing, clientSecret } },
   });
 };
 

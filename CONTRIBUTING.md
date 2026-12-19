@@ -36,16 +36,9 @@ than on quality, so it is worth checking before building.
 
 ## Pull requests
 
-There is no `develop` branch and no forking needed for maintainers.
-
-- Work on `release`. It is the integration branch and the only one that accepts
-  pushes; CI runs lint, both test suites, and every build there.
-- `staging` and `main` are protected and receive work only through pull requests
-  from `release`. A direct push is rejected, and would skip the commit-message
-  check, which runs only on pull requests.
-- Outside contributors: fork, branch from `release`, and open the pull request
-  against `release`. Pull-request CI runs there too, as it does for `staging`
-  and `main`. Run `pnpm test` locally before opening one anyway.
+The package is frozen, so a pull request is most likely to land if it fixes a
+bug. Fork, branch from `main`, and open the pull request against `main`. CI runs
+there. See [docs/releases.md](docs/releases.md).
 
 Before pushing:
 
@@ -55,8 +48,7 @@ pnpm test
 ```
 
 `pnpm test` runs exactly what CI runs, so a pass locally is a pass there. Verify
-behaviour locally too rather than promoting to test it — see the branch and
-deployment workflow in [docs/development.md](docs/development.md).
+behaviour locally too: see [docs/development.md](docs/development.md).
 
 ## Commit messages
 
@@ -65,7 +57,7 @@ loosely followed. Husky checks the message on commit and CI checks every commit
 in a pull request, so a non-conforming message fails rather than being tidied
 later.
 
-The scope is the workspace: `feat(mcp):`, `fix(web):`, or bare `docs:` and
+The scope is the workspace: `feat(mcp):`, `fix(mcp):`, or bare `docs:` and
 `chore:` for repository-wide changes. Release Please reads these to decide the
 next version, so `feat` and `fix` are not interchangeable, and a `!` or a
 `BREAKING CHANGE:` footer cuts a major — do not add one for a change no released
@@ -75,11 +67,8 @@ Say why in the body, not just what. The diff already shows what changed.
 
 ## Style
 
-- Read the closest `AGENTS.md` to the code you are touching.
-  [`apps/web/AGENTS.md`](apps/web/AGENTS.md) has enforced conventions of its own.
-  `apps/mcp` has no `AGENTS.md`: it is plain Node, and its one hard rule is that
-  it must not import from other workspace packages, because it ships to npm
-  standalone.
+- `apps/mcp` is plain Node, and ships to npm standalone: it must not import
+  from other workspace packages.
 - Workflow Markdown under `apps/mcp/agent-pack` is executable policy, not
   documentation. Changing it means regenerating `registry.json` — the build does
   this — and a test asserts the committed registry still matches.
@@ -94,7 +83,7 @@ Say why in the body, not just what. The diff already shows what changed.
     tarball, so it stays self-sufficient for the core story — what this is,
     install, tools, writes, custody — and links here for depth.
   - [`README.md`](README.md) is the repository landing page: what the project
-    is, the two custody models, environments, and where the docs are. It
+    is, where credentials live, and where the docs are. It
     summarises and points; it does not teach.
 
   If you find yourself writing a fact in a second file, link instead.

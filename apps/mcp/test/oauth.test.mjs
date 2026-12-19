@@ -4,7 +4,8 @@ import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { PROVIDERS, accessTokenFor } from '../dist/oauth.js';
+import { mkdtemp as mk, writeFile } from 'node:fs/promises';
+import { PROVIDERS, accessTokenFor, readGoogleClientFile, resolveGoogleClient } from '../dist/oauth.js';
 import { readProvider, saveProvider } from '../dist/tokens.js';
 
 const withTempStore = async (body) => {
@@ -71,7 +72,7 @@ test('a rotated refresh token is stored before the access token is returned', as
 /** Google returns no refresh token on an ordinary refresh and keeps the original valid. */
 test('a reused refresh token is left alone', async () => {
   await withTempStore(async () => {
-    await saveProvider('google', { ...stored, clientSecret: 'cached-secret' });
+    await saveProvider('google', { ...stored, clientId: 'own-id', clientSecret: 'cached-secret' });
     stubToken(200, { access_token: 'access-two' });
 
     assert.equal(await accessTokenFor('google'), 'access-two');
@@ -81,7 +82,7 @@ test('a reused refresh token is left alone', async () => {
 
 test('an expired or revoked token asks for a reconnect', async () => {
   await withTempStore(async () => {
-    await saveProvider('google', { ...stored, clientSecret: 'cached-secret' });
+    await saveProvider('google', { ...stored, clientId: 'own-id', clientSecret: 'cached-secret' });
     stubToken(400, { error: 'invalid_grant', error_description: 'Token has been expired or revoked.' });
 
     await assert.rejects(() => accessTokenFor('google'), (err) => {
@@ -99,7 +100,7 @@ test('an expired or revoked token asks for a reconnect', async () => {
 test('a server-side failure does not tell the user to reconnect', async () => {
   await withTempStore(async () => {
     // Cached, so this exercises the token exchange rather than the config fetch.
-    await saveProvider('google', { ...stored, clientSecret: 'cached-secret' });
+    await saveProvider('google', { ...stored, clientId: 'own-id', clientSecret: 'cached-secret' });
     const calls = stubToken(500, { error: 'internal_failure' });
 
     await assert.rejects(() => accessTokenFor('google'), (err) => {
@@ -111,61 +112,56 @@ test('a server-side failure does not tell the user to reconnect', async () => {
   });
 });
 
-/**
- * Not shipped in the package: a live Google credential in a public tarball is
- * what Google's tooling objects to. It is fetched instead, and cached with the
- * tokens so a refresh does not depend on the web app being reachable.
- */
-test('the Google client secret is never compiled into the package', async () => {
+/** Each install brings its own Google client; none is shipped. */
+test('no Google client id or secret is compiled into the package', async () => {
   const source = await readFile(new URL('../dist/oauth.js', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /GOCSPX-/, 'a Google client secret is present in the built output');
+  assert.doesNotMatch(source, /apps\.googleusercontent\.com/, 'a Google client id is built in');
+  assert.doesNotMatch(source, /vercel\.app|client-config/, 'the package calls a web app');
 });
 
-test('a cached client secret is used without calling the web app', async () => {
+test('a refresh uses the client the connection was made with', async () => {
   await withTempStore(async () => {
-    await saveProvider('google', { ...stored, clientSecret: 'cached-secret' });
+    await saveProvider('google', { ...stored, clientId: 'own-id', clientSecret: 'cached-secret' });
     const calls = stubToken(200, { access_token: 'access-three' });
 
     assert.equal(await accessTokenFor('google'), 'access-three');
-
-    // One call, to the token endpoint — the config endpoint was not consulted.
     assert.equal(calls.length, 1);
     assert.equal(calls[0].url, PROVIDERS.google.token);
+    assert.equal(calls[0].form.client_id, 'own-id');
     assert.equal(calls[0].form.client_secret, 'cached-secret');
   });
 });
 
-/** An install made before the secret was cached must not need reconnecting. */
-test('a connection stored without a secret fetches one rather than failing', async () => {
+test('a connection made with the old shared client asks for a reconnect with your own', async () => {
   await withTempStore(async () => {
-    await saveProvider('google', stored);
+    await saveProvider('google', { ...stored, clientSecret: 'old-shared' });
+    const calls = stubToken(200, { access_token: 'never' });
 
-    const seen = [];
-    globalThis.fetch = async (url, init) => {
-      seen.push(String(url));
-      const payload = String(url).includes('/api/client-config')
-        ? { google_client_secret: 'fetched-secret' }
-        : { access_token: 'access-five' };
-      if (init?.body) {
-        seen.push(new URLSearchParams(init.body).get('client_secret'));
-      }
-      return new Response(JSON.stringify(payload), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      });
-    };
-
-    assert.equal(await accessTokenFor('google'), 'access-five');
-    assert.equal(
-      seen[0],
-      `${process.env.ARTIST_MCP_SITE ?? 'https://artist-mcp.vercel.app'}/api/client-config`,
-    );
-    assert.equal(seen.at(-1), 'fetched-secret');
-
-    // Written back, or this install would fetch it again on every refresh and
-    // depend on the web app being reachable for as long as it existed.
-    assert.equal((await readProvider('google')).clientSecret, 'fetched-secret');
+    await assert.rejects(() => accessTokenFor('google'), (err) => {
+      assert.equal(err.reconnectNeeded, true);
+      assert.match(err.message, /--client/);
+      return true;
+    });
+    assert.equal(calls.length, 0);
   });
+});
+
+test('a downloaded Desktop client file is read, anything else refused', async () => {
+  const dir = await mk(join(tmpdir(), 'artist-mcp-client-'));
+  const good = join(dir, 'desktop.json');
+  await writeFile(good, JSON.stringify({ installed: { client_id: 'id', client_secret: 's' } }));
+  assert.deepEqual(await readGoogleClientFile(good), { clientId: 'id', clientSecret: 's' });
+
+  const web = join(dir, 'web.json');
+  await writeFile(web, JSON.stringify({ web: { client_id: 'id', client_secret: 's' } }));
+  await assert.rejects(() => readGoogleClientFile(web), /Desktop app/);
+});
+
+test('with no Google client anywhere, connecting points at the guide', async () => {
+  delete process.env.ARTIST_MCP_GOOGLE_CLIENT_ID;
+  delete process.env.ARTIST_MCP_GOOGLE_CLIENT_SECRET;
+  await assert.rejects(() => resolveGoogleClient(), /google-client\.md/);
 });
 
 test('Microsoft never sends a client secret', async () => {
@@ -207,6 +203,7 @@ test('a refresh asks for the scope this connection has, not the one this build w
         'https://www.googleapis.com/auth/gmail.readonly ' +
         'https://www.googleapis.com/auth/calendar.events.readonly',
       connectedAt: '2026-08-14T00:00:00.000Z',
+      clientId: 'own-id',
       clientSecret: 'secret',
     });
 
@@ -228,6 +225,7 @@ test('a refresh never smuggles in a write scope the user did not grant', async (
       refreshToken: 'original',
       scope: 'https://www.googleapis.com/auth/calendar.events.readonly',
       connectedAt: '2026-08-14T00:00:00.000Z',
+      clientId: 'own-id',
       clientSecret: 'secret',
     });
     const calls = stubToken(200, { access_token: 'a' });

@@ -141,8 +141,9 @@ export const runInit = async ({
   } else {
     console.log(
       "\nNothing is connected yet. Run `artist-mcp connect` to sign in to " +
-        "Microsoft for your notes, and `artist-mcp connect google` to add " +
-        "Gmail and Calendar as evidence.",
+        "Microsoft for your notes. To add Gmail and Calendar as evidence, make " +
+        "your own Google client (docs/google-client.md) and run " +
+        "`artist-mcp connect google --client <downloaded JSON>`.",
     );
   }
 

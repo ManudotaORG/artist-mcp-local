@@ -23,9 +23,8 @@ Channels:
 The examples below use production. On staging, add `@staging` to every npm
 package reference. `init` records the tag it was run from, so a staging install
 stays on staging across restarts and prints which environment it registered.
-Staging is a package channel only: there is no staging website, and a staging
-install signs in and reads Google's client configuration exactly as production
-does. Maintainers running local source should first run
+Staging is a package channel only, and signs in exactly as production does.
+Maintainers running local source should first run
 `pnpm --filter @manudota/artist-mcp build`; Claude Desktop can then use
 `node apps/mcp/dist/index.js init --local`, while Codex can register the
 absolute `$PWD/apps/mcp/dist/index.js` path.
@@ -84,11 +83,17 @@ leaves this machine.
 Gmail and Calendar are optional, and are supporting evidence rather than a
 working unit:
 
+They need your own Google client, made once in about five minutes:
+**[google-client.md](google-client.md)**. Then connect with the JSON file it
+downloads:
+
 ```bash
-npx @manudota/artist-mcp connect google
+npx @manudota/artist-mcp connect google --client ~/Downloads/client_secret_XXXX.json
 ```
 
-This asks for `gmail.readonly` and `calendar.events.readonly`. The narrower
+The client is stored with the tokens, so later reconnects need no `--client`.
+This asks for `gmail.readonly`, `calendar.events.readonly` and
+`calendar.calendarlist.readonly`. The narrower
 events scope is deliberate — calendar metadata, sharing and settings are not
 read.
 
@@ -196,7 +201,7 @@ The workflow pack:
 - `load_agent_workflow` — loads one checksummed Markdown playbook.
 
 The MCP process calls Microsoft Graph, Gmail and Google Calendar directly with
-tokens it holds itself. Nothing is proxied through a hosted service, so no
+tokens it holds itself. Nothing is proxied through another service, so no
 request is visible to anyone but you and the provider.
 
 ## Letting it add a calendar event
@@ -377,8 +382,7 @@ What it deliberately cannot do:
 - Repair markup. Malformed HTML is refused rather than cleaned up and guessed
   at.
 
-Every write appends to `~/.artist-mcp/writes.log` (on hosted, to the account's
-own rows in the database): what was written, where, when, and from which page —
+Every write appends to `~/.artist-mcp/writes.log`: what was written, where, when, and from which page —
 plus, for a change to existing content, what it replaced. So a write can be
 traced back when the conversation is long gone.
 
